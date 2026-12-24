@@ -1,4 +1,18 @@
+import { tierFor } from "./engine.ts";
 import { test } from "node:test";
+test("metal editions follow rating boundaries", () => {
+  assert.deepEqual([65, 74, 75, 79, 80, 88, 89, 90, 95].map(tierFor), [
+    "Bronze",
+    "Bronze",
+    "Silver",
+    "Silver",
+    "Gold",
+    "Gold",
+    "Gold",
+    "Platinum",
+    "Platinum",
+  ]);
+});
 import assert from "node:assert/strict";
 import { shuffle, result, stats, card, type Game } from "./engine.ts";
 const game: Game = {

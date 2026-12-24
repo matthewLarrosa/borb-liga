@@ -1,3 +1,14 @@
+export function tierFor(
+  ovr: number,
+): "Gold" | "Silver" | "Bronze" | "Platinum" {
+  return ovr >= 90
+    ? "Platinum"
+    : ovr >= 80
+      ? "Gold"
+      : ovr >= 75
+        ? "Silver"
+        : "Bronze";
+}
 export type Line = {
   id: number;
   side: number;
@@ -165,16 +176,7 @@ export function card(p: Stats, all: Stats[]) {
     attrs,
     ovr,
     top,
-    tier:
-      ovr >= 88
-        ? "Gold"
-        : ovr >= 85
-          ? "Purple"
-          : ovr >= 80
-            ? "Blue"
-            : ovr >= 70
-              ? "Silver"
-              : "Bronze",
+    tier: tierFor(ovr),
     role: (
       {
         SCO: "Clinical finisher",
