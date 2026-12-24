@@ -1,0 +1,7 @@
+#!/bin/sh
+IFS= read -r subject < "$1"
+case "$subject" in
+  feat\(*\):\ ?*) ;;
+  *) printf '%s\n' 'Use feat(subject): message' >&2; exit 1 ;;
+esac
+printf '%s\n' "$subject" | LC_ALL=C /usr/bin/grep -Eq '^feat\([a-zA-Z0-9._/-]+\): [^[:space:]].*$'
