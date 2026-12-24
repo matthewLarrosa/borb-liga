@@ -1,4 +1,6 @@
 import { card, result, shuffle, stats, type Game } from "./engine.ts";
+import { paintCard, chooseCrop, logo } from "./portrait.ts";
+import { enhance, theme } from "./presentation.ts";
 import { live, load, request, settings, escapeHTML } from "./league.ts";
 const root = document.querySelector("main")!;
 async function launch() {
@@ -190,7 +192,7 @@ async function launch() {
     const footer = state
       ? `${state.me.role} · Private league ${btn("Sign out", "logout", "plain")}`
       : `Fictional demo · Changes last until reload ${btn("Reset", "reset", "plain")}`;
-    root.innerHTML = `<header><div class="row"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="3"/><path d="M5 25Q19 27 22 16Q28 8 35 17L42 20L35 22Q31 43 5 25" fill="white"/><circle cx="30" cy="17" r="2"/></svg><strong>Borb Liga</strong></div><small>${state ? "Private" : "Demo"} league</small>${active ? "" : `<select id="season" aria-label="Season">${[...years, ""].map((y) => `<option value="${y}" ${season === y ? "selected" : ""}>${y || "All time"}</option>`).join("")}</select>`}</header><nav>${filters.map((t) => btn(t, t, t === view ? "on" : "")).join("")}</nav>${body}<footer>${footer}</footer>`;
+    root.innerHTML = `<header><div class="row"><img class="brand" src="${logo}" alt=""><strong>Borb Liga</strong></div><small>${state ? "Private" : "Demo"} league</small>${active ? "" : `<select id="season" aria-label="Season">${[...years, ""].map((y) => `<option value="${y}" ${season === y ? "selected" : ""}>${y || "All time"}</option>`).join("")}</select>`}</header><nav>${filters.map((t) => btn(t, t, t === view ? "on" : "")).join("")}</nav>${body}<footer>${footer}</footer>`;
     if (view === "Cards" && state) {
       root.querySelector(".profile p")!.textContent =
         "Private to your league · JPEG, PNG or WebP, up to 4 MB.";
@@ -199,100 +201,35 @@ async function launch() {
           .querySelectorAll('.upload,[data-cmd="remove"]')
           .forEach((n) => n.remove());
     }
-    if (view === "Cards") draw(p, card(p, all));
-  }
-  function draw(p: ReturnType<typeof stats>, rating: ReturnType<typeof card>) {
-    const canvas = document.querySelector("canvas")!,
-      ctx = canvas.getContext("2d")!,
-      photo = portraits.get(p.id),
-      img = new Image();
-    function paint() {
-      ctx.scale(2, 2);
-      const ink = "#101010",
-        paper = "#fff";
-      ctx.fillStyle = ink;
-      ctx.fillRect(0, 0, 420, 560);
-      ctx.fillStyle = "#efefef";
-      ctx.fillRect(10, 10, 400, 540);
-      ctx.fillStyle = "#214df5";
-      ctx.fillRect(49, 38, 32, 5);
-      ctx.textAlign = "center";
-      function label(
-        text: string,
-        y: number,
-        size: number,
-        x = 210,
-        color = ink,
-      ) {
-        ctx.font = `700 ${size}px "${size >= 18 ? "Space Mono" : "Work Sans Variable"}"`;
-        ctx.fillStyle = color;
-        ctx.fillText(text, x, y, x === 210 ? 310 : 155);
-      }
-      label("BORB LIGA", 46, 16);
-      label(String(rating?.ovr ?? "–"), 146, 56, 92);
-      label("OVR", 167, 13, 92);
-      label(rating?.tier.toUpperCase() || "UNRATED", 192, 13, 92);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(154, 71, 190, 190);
-      ctx.clip();
-      ctx.fillStyle = ink;
-      ctx.fillRect(150, 65, 200, 200);
-      if (photo) {
-        const s = Math.min(img.width, img.height);
-        ctx.drawImage(
-          img,
-          (img.width - s) / 2,
-          (img.height - s) / 2,
-          s,
-          s,
-          154,
-          71,
-          190,
-          190,
-        );
-      } else label(names[p.id][0], 200, 104, 249, paper);
-      ctx.restore();
-      ctx.fillStyle = paper;
-      ctx.fillRect(49, 246, 322, 67);
-      label(names[p.id].toUpperCase(), 280, 32);
-      label(
-        `${p.n} GP  •  ${rating?.role.toUpperCase() || "UNRATED"}`,
-        302,
-        13,
-      );
-      ctx.fillStyle = ink;
-      ctx.fillRect(49, 320, 322, 113);
-      Object.entries(
-        rating?.attrs ?? {
-          SCO: "–",
-          DEF: "–",
-          WIN: "–",
-          IMP: "–",
-          CRE: "–",
-          CONS: "–",
-        },
-      ).forEach(([k, v], i) =>
-        label(
-          `${v}  ${k}`,
-          349 + Math.floor(i / 2) * 34,
-          20,
-          i % 2 ? 285 : 135,
-          paper,
-        ),
-      );
-      label(
-        `${season || "CAREER"}   •   ${p.w}W ${p.d}D ${p.l}L   •   ${p.m} MOTM`,
-        459,
-        14,
-      );
-      label(`${p.g} G    ${p.a} A    ${p.s} S`, 484, 16);
-      label(leagueName.toUpperCase(), 508, 11);
+    enhance(
+      root,
+      view,
+      all,
+      names,
+      focus,
+      view === "Report"
+        ? result(games[match])
+            .players.filter((x) => x.motm)
+            .map((x) => x.id)
+        : [],
+    );
+    for (const canvas of root.querySelectorAll("canvas")) {
+      const id = Number(canvas.dataset.id ?? focus);
+      const download =
+        root.querySelector<HTMLButtonElement>("[data-cmd=export]");
+      if (download) download.disabled = true;
+      paintCard(
+        canvas,
+        all[id],
+        card(all[id], all),
+        names[id],
+        season,
+        leagueName,
+        portraits.get(id),
+      ).then(() => {
+        if (download) download.disabled = false;
+      });
     }
-    if (photo) {
-      img.onload = paint;
-      img.src = photo;
-    } else paint();
   }
   function begin() {
     view = "Shuffle";
@@ -322,6 +259,10 @@ async function launch() {
     if (!cmd) return;
     const [action, arg, k] = cmd.split(" "),
       i = +arg;
+    if (action === "theme") {
+      theme();
+      return;
+    }
     if (action === "member" && state) {
       const form = document.querySelector<HTMLFormElement>("#members")!;
       const m = state.members[i];
@@ -502,16 +443,22 @@ async function launch() {
         img = new Image(),
         url = URL.createObjectURL(file);
       img.onload = async () => {
+        const cropped = await chooseCrop(img);
+        URL.revokeObjectURL(url);
+        el.value = "";
+        if (!cropped) return;
         if (state) {
           try {
-            await request("photos/" + state.players[id].id, file, "PUT");
+            await request("photos/" + state.players[id].id, cropped, "PUT");
             portraits.set(id, `/api/photos/${state.players[id].id}`);
           } catch (err) {
             alert(String(err));
-          } finally {
-            URL.revokeObjectURL(url);
           }
-        } else portraits.set(id, url);
+        } else {
+          const prev = portraits.get(id);
+          if (prev) URL.revokeObjectURL(prev);
+          portraits.set(id, URL.createObjectURL(cropped));
+        }
         render();
       };
       img.onerror = () => {

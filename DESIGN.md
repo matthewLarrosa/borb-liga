@@ -2,7 +2,7 @@
 
 ## Interaction
 
-One hand on a phone. White background, black typography, gray dividers, and a small blue selection mark. Use Space Mono for large display text and Work Sans for labels, controls and body copy. Radius 0–3 px. A small bird belongs to the app, not a team. Keep photo exports in the same palette. Photo fallback is an initial. Use the same portrait for team selection and season cards. Current prototype center-crops; add pan/zoom and private thumbnail processing before release. Never include real portraits in the public demo.
+One hand on a phone. White background, black typography, gray dividers, and a small blue selection mark. Use Apple system headings with native fallback and Work Sans body text. Radius 0–3 px. The pitch logo represents the league, not a team. Reserve metallic color for collectible cards. Crop with drag and zoom before uploading. Use the same portrait for team selection and season cards. Never include real portraits in the public demo.
 
 An admin chooses a player pool or repeats the last lineup. Random shuffle uses Fisher–Yates once before the reveal, not during animation. Choose side sizes or use manual pick order. Swap before kickoff. Each player belongs to exactly one side throughout a game. Shuffling alone writes no game. No skill balancing, schedule, RSVP or calendar setup. Preserve accepted lineups locally across reloads in production. Target a 4v4 in under a minute; verify on iOS Safari and Android Chrome.
 
@@ -19,7 +19,7 @@ Cards require five appearances and at least two eligible peers including self. P
 - WIN uses the same 65 + 30 scaling, weighting win-rate percentile 60%, wins 25%, unbeaten rate 15%.
 - IMP weights contributions/game percentile 55%, positive difference in contributions per win versus per loss 30%, award rate 15%. Empty outcome groups average zero. Check this assumption before freezing v1.
 - CONS weights activity frequency of best and second best of SCO/DEF/CRE at 50% and 25%, any activity at 25%.
-- Raw rating weights SCO and IMP 20% each, others 15% each. Bonus 0.3 × (mean of best two attributes − 80), bounded 0–2.5. OVR = round(65 + 30 × ((raw − 65)/30)^0.7), capped at 95. Gold starts at 88, Purple 85, Blue 80, Silver 70, otherwise Bronze. Highest trait selects archetype. Peer changes can change a rating even when a player sits out.
+- Raw rating weights SCO and IMP 20% each, others 15% each. Bonus 0.3 × (mean of best two attributes − 80), bounded 0–2.5. OVR = round(65 + 30 × ((raw − 65)/30)^0.7), capped at 95. Platinum starts at 90, Gold at 80, Silver at 75, otherwise Bronze. Unrated players have a neutral shield. Highest trait selects archetype. Peer changes can change a rating even when a player sits out.
 
 ## Production contract — planned
 

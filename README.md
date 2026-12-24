@@ -4,7 +4,7 @@ A pickup soccer matchbook for friends. Deal temporary sides, log one result per 
 
 ## Public demo
 
-Use Node 24+ and npm. `npm ci`, `npm run dev`. `npm run build` type-checks and produces a self-contained demo in `dist/index.html` with bundled Space Mono and Work Sans. `/` and `/demo` use fictional data only. Reload resets edits and photos. Static hosting alone does **not** enable private leagues.
+Use Node 24+ and npm. `npm ci`, `npm run dev`. `npm run build` type-checks and produces a self-contained demo in `dist/index.html` with Apple system headings (platform fallback elsewhere) and bundled Work Sans. `/` and `/demo` use fictional data only. Reload resets edits and photos. Static hosting alone does **not** enable private leagues.
 
 ## Private league (one per Node deployment)
 

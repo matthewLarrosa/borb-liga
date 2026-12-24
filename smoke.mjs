@@ -17,6 +17,10 @@ try {
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );
     await fits();
+    await page.getByRole("button", { name: /mode$/i }).click();
+    assert.ok(await page.locator("html").getAttribute("data-mode"));
+    await page.getByRole("button", { name: /mode$/i }).click();
+    await page.locator(".brand").evaluate((i) => i.decode());
     await tap("Shuffle");
     await page.locator(".chip").first().click();
     await tap("⇄ Deal teams");
@@ -35,13 +39,13 @@ try {
     await fits();
     const canvas = page.locator("canvas");
     const image = await canvas.screenshot();
-    await page
-      .locator("#photo")
-      .setInputFiles({
-        name: "fixture.png",
-        mimeType: "image/png",
-        buffer: image,
-      });
+    await page.locator("#photo").setInputFiles({
+      name: "fixture.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+    await page.getByLabel("Zoom").fill("145");
+    await tap("Use photo");
     await page.getByText("Remove", { exact: true }).waitFor();
     const download = page.waitForEvent("download");
     await tap("Save PNG");

@@ -64,7 +64,7 @@ try {
       getComputedStyle(document.querySelector("h1")).fontFamily,
       getComputedStyle(document.body).fontFamily,
       getComputedStyle(document.querySelector("button")).borderRadius,
-      document.fonts.check('700 24px "Space Mono"'),
+      document.fonts.check('700 24px "system-ui"'),
       document.fonts.check('400 16px "Work Sans Variable"'),
     ]),
   );
