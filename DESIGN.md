@@ -2,7 +2,7 @@
 
 ## Interaction
 
-One hand on a phone. Deep pitch green and warm paper carry scores; lime marks actions. A small bird belongs to the app, not a team. Reserve heavier ornament for a downloadable shield. Photo fallback is an initial. Use the same portrait for team selection and season cards. Current prototype center-crops; add pan/zoom and private thumbnail processing before release. Never include real portraits in the public demo.
+One hand on a phone. White background, black typography, gray dividers, and a small blue selection mark. Use Space Mono for large display text and Work Sans for labels, controls and body copy. Radius 0–3 px. A small bird belongs to the app, not a team. Keep photo exports in the same palette. Photo fallback is an initial. Use the same portrait for team selection and season cards. Current prototype center-crops; add pan/zoom and private thumbnail processing before release. Never include real portraits in the public demo.
 
 An admin chooses a player pool or repeats the last lineup. Random shuffle uses Fisher–Yates once before the reveal, not during animation. Choose side sizes or use manual pick order. Swap before kickoff. Each player belongs to exactly one side throughout a game. Shuffling alone writes no game. No skill balancing, schedule, RSVP or calendar setup. Preserve accepted lineups locally across reloads in production. Target a 4v4 in under a minute; verify on iOS Safari and Android Chrome.
 
