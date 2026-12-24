@@ -1,0 +1,21 @@
+{
+  "name": "borb-liga",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test engine.test.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit --target es2023 --module nodenext --allowImportingTsExtensions --strict --skipLibCheck main.ts && vite build"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

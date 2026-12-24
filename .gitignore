@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env*
+*.xlsx
+*.csv
+*.sqlite*
+.DS_Store
+*.jpg
+*.png
+*.heic
+*.webp
+.vercel/
+test-results/
+playwright-report/
