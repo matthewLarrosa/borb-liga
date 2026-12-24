@@ -1,0 +1,314 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f4ed;
+  color: #112e26;
+  font:
+    15px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px 18px 60px;
+}
+header,
+nav,
+.row,
+button,
+.split,
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.split {
+  justify-content: space-between;
+}
+header strong {
+  font: bold italic 24px Georgia;
+  letter-spacing: -1px;
+}
+header svg {
+  width: 40px;
+}
+button,
+select,
+.upload {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: #e7e9df;
+  color: inherit;
+  padding: 0 15px;
+  border-radius: 12px;
+  min-height: 44px;
+  justify-content: center;
+}
+button:hover,
+.upload:hover {
+  filter: brightness(0.94);
+}
+button:disabled {
+  opacity: 0.45;
+}
+button.on,
+.primary {
+  background: #103e31;
+  color: white;
+}
+small,
+.label {
+  font: 700 11px system-ui;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+nav {
+  margin: 20px 0;
+  border-bottom: 1px solid #d8ddd4;
+  gap: 3px;
+  padding-bottom: 12px;
+}
+nav button,
+.plain {
+  background: none;
+  padding: 0 12px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font: italic bold clamp(32px, 6vw, 52px) Georgia;
+  letter-spacing: -1.8px;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+h3 {
+  font-size: 16px;
+}
+p {
+  color: #567167;
+  line-height: 1.6;
+}
+section,
+.hero {
+  background: #fffef9;
+  border-radius: 22px;
+  padding: 20px;
+  margin: 15px 0;
+  border: 1px solid #e4e6dd;
+}
+.hero {
+  background:
+    radial-gradient(
+      circle at 85% 100%,
+      transparent 13%,
+      #ffffff14 13.2%,
+      transparent 13.6%,
+      transparent 22%,
+      #ffffff14 22.2%,
+      transparent 22.6%
+    ),
+    linear-gradient(115deg, #0e3029, #176046);
+  color: white;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.hero small {
+  color: #ccf497;
+}
+.hero h1 {
+  margin: 10px 0 22px;
+}
+.hero button {
+  background: #dcff87;
+  color: #14352c;
+}
+.hero .ghost {
+  background: #ffffff19;
+  color: white;
+}
+.bar {
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.hero .bar {
+  margin: 0;
+}
+.list {
+  width: 100%;
+  background: transparent;
+  border-bottom: 1px solid #e7eadf;
+  border-radius: 0;
+  min-height: 62px;
+  padding: 8px 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+.list span:first-child {
+  width: 23px;
+  color: #718477;
+}
+.ava {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  background: #e6dfc4;
+  color: #23473f;
+  object-fit: cover;
+  font-size: 13px;
+}
+.tail {
+  margin-left: auto;
+}
+.metric {
+  font-size: 22px;
+  min-width: 30px;
+  text-align: right;
+}
+.muted {
+  color: #61756d;
+  font-size: 13px;
+  font-weight: 500;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.chip {
+  background: white;
+  border: 1px solid #dde3d9;
+  justify-content: flex-start;
+  padding: 8px;
+  min-width: 0;
+}
+.deal {
+  animation: deal 0.4s backwards;
+}
+.field {
+  position: sticky;
+  top: 5px;
+  z-index: 1;
+  background: #103e31;
+  color: white;
+  padding: 15px;
+  border-radius: 16px;
+}
+.score {
+  font: bold 30px Georgia;
+}
+.entry {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 55px);
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0;
+}
+.entry button {
+  padding: 0;
+}
+.entry small {
+  text-align: center;
+}
+canvas {
+  width: 100%;
+  max-width: 355px;
+  display: block;
+  margin: auto;
+  border-radius: 24px;
+}
+.upload {
+  display: inline-flex;
+  align-items: center;
+}
+.upload input {
+  display: none;
+}
+input {
+  max-width: 100%;
+  accent-color: #245b44;
+}
+input[type="date"] {
+  font: inherit;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #d4dcca;
+}
+footer {
+  text-align: center;
+  margin-top: 30px;
+  font-size: 12px;
+  color: #65776d;
+}
+footer button {
+  display: inline-flex;
+  font-size: 12px;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) rotate(-6deg);
+  }
+}
+@media (max-width: 600px) {
+  .profile {
+    display: block;
+  }
+  section,
+  .hero {
+    padding: 16px;
+  }
+  main {
+    padding: 12px;
+  }
+  .bar {
+    gap: 6px;
+  }
+  button,
+  select {
+    font-size: 14px;
+    padding: 0 11px;
+  }
+  nav button {
+    padding: 0 10px;
+  }
+  .chip {
+    gap: 5px;
+  }
+  .chip .ava {
+    width: 29px;
+    height: 29px;
+  }
+  header small {
+    display: none;
+  }
+  .entry {
+    grid-template-columns: 1fr repeat(3, 46px);
+  }
+  .metric {
+    font-size: 18px;
+  }
+  .list {
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal {
+    animation: none;
+  }
+}

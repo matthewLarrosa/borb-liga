@@ -1,0 +1,58 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+const browser = await chromium.launch(
+  process.env.CHROME ? { channel: "chrome" } : {},
+);
+try {
+  for (const width of [375, 412, 1100]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 } });
+    page.setDefaultTimeout(4000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(new URL("./dist/index.html", import.meta.url).href);
+    const tap = (name) =>
+      page.getByRole("button", { name, exact: true }).click();
+    const fits = async () =>
+      assert.ok(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
+    await fits();
+    await tap("Shuffle");
+    await page.locator(".chip").first().click();
+    await tap("⇄ Deal teams");
+    assert.equal(await page.locator(".chip").count(), 7);
+    await fits();
+    await tap("Use teams");
+    await page.locator('[data-cmd^="inc"]').first().click();
+    await fits();
+    await tap("Save game");
+    await page.getByText("Man of the match").waitFor();
+    await tap("Edit stats");
+    await page.locator('[data-cmd^="inc"]').first().click();
+    await tap("Save game");
+    assert.equal(await page.locator(".score").textContent(), "2 : 0");
+    await tap("Cards");
+    await fits();
+    const canvas = page.locator("canvas");
+    const image = await canvas.screenshot();
+    await page
+      .locator("#photo")
+      .setInputFiles({
+        name: "fixture.png",
+        mimeType: "image/png",
+        buffer: image,
+      });
+    await page.getByText("Remove", { exact: true }).waitFor();
+    const download = page.waitForEvent("download");
+    await tap("Save PNG");
+    assert.ok((await download).suggestedFilename().endsWith(".png"));
+    await page.locator("#season").selectOption("2025");
+    await tap("Games");
+    assert.equal(await page.locator(".list").count(), 3);
+    assert.deepEqual(errors, []);
+    console.log("passed viewport", width);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
