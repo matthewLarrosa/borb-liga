@@ -1,6 +1,9 @@
 import { card, result, shuffle, stats, type Game } from "./engine.ts";
 import { paintCard, chooseCrop, logo } from "./portrait.ts";
 import { enhance, theme } from "./presentation.ts";
+import { stamp } from "./analytics.ts";
+import { Insights } from "./insights.ts";
+const insights = new Insights();
 import { live, load, request, settings, escapeHTML } from "./league.ts";
 const root = document.querySelector("main")!;
 async function launch() {
@@ -69,7 +72,7 @@ async function launch() {
       "Home",
       "Games",
       ...(admin ? ["Shuffle"] : []),
-      ...(ids.length ? ["Cards"] : []),
+      ...(ids.length ? ["Cards", "Stats"] : []),
       ...(state ? ["League"] : []),
     ];
   state?.players.forEach((p, i) => {
@@ -87,7 +90,7 @@ async function launch() {
   function list(g: Game) {
     const r = result(g);
     return btn(
-      `<b>${g.date}</b><span class="tail muted">${[0, 1].map((i) => g.lines.filter((x) => x.side === i).length).join("v")}</span><strong class="metric">${r.score.join(" : ")}</strong> ›`,
+      `<b>${stamp(g)}</b><span class="tail muted">${[0, 1].map((i) => g.lines.filter((x) => x.side === i).length).join("v")}</span><strong class="metric">${r.score.join(" : ")}</strong> ›`,
       `game ${games.indexOf(g)}`,
       "list",
     );
@@ -98,7 +101,9 @@ async function launch() {
       p = all[focus],
       active = !!draft;
     let body = "";
-    if (view === "League" && state) body = settings(state);
+    if (view === "Stats")
+      body = insights.display(names, focus, games, history, season, list);
+    else if (view === "League" && state) body = settings(state);
     else if (view === "Home") {
       const sorted = all
         .slice()
@@ -179,6 +184,15 @@ async function launch() {
           .join(
             "",
           )}${active ? `<div class="bar"><input aria-label="Played on" id="date" type="date" max="${today}" value="${g.date}">${btn("Undo", "undo")}${btn("Save game", "save", "primary")}</div><p>Tap to add. Undo reverses the latest change.</p>` : `<div class="hero"><small>Man of the match</small><h1>${winner.map((x) => names[x.id]).join(" & ") || "No award"}</h1>${winner.length ? winner[0].impact + " impact points" : ""}</div><div class="bar">${btn("Same teams", "again", "primary")}${btn("Shuffle again", "remix")}${btn("Edit stats", "edit")}</div>`}`;
+      if (g.sourceNumber && !active) {
+        body = body
+          .replace(btn("Edit stats", "edit"), "")
+          .replace(`${g.date}</div>`, `${stamp(g)}</div>`)
+          .replace(
+            `${winner[0]?.impact} impact points`,
+            "Historical award · Imported result",
+          );
+      }
     }
     const years = [
       ...new Set([
@@ -218,12 +232,21 @@ async function launch() {
       const download =
         root.querySelector<HTMLButtonElement>("[data-cmd=export]");
       if (download) download.disabled = true;
+      const year = canvas.dataset.year;
+      const pool = year
+        ? ids.map((i) =>
+            stats(
+              games.filter((g) => g.date.startsWith(year)),
+              i,
+            ),
+          )
+        : all;
       paintCard(
         canvas,
-        all[id],
-        card(all[id], all),
+        pool[id],
+        card(pool[id], pool),
         names[id],
-        season,
+        year ?? season,
         leagueName,
         portraits.get(id),
       ).then(() => {
@@ -259,6 +282,25 @@ async function launch() {
     if (!cmd) return;
     const [action, arg, k] = cmd.split(" "),
       i = +arg;
+    if (["panel", "pair", "trend", "group"].includes(action)) {
+      insights.change(action, arg);
+      render();
+      return;
+    }
+    if (action === "partner") {
+      insights.peer = i;
+      insights.mode = "Together";
+      render();
+      scrollTo(0, 0);
+      return;
+    }
+    if (action === "year") {
+      season = arg;
+      view = "Cards";
+      render();
+      scrollTo(0, 0);
+      return;
+    }
     if (action === "theme") {
       theme();
       return;
@@ -362,6 +404,8 @@ async function launch() {
       edit = action === "edit" ? match : -1;
       if (edit < 0) {
         draft.date = today;
+        delete draft.sourceNumber;
+        draft.lines.forEach((l) => delete l.historicalAward);
         draft.other = [0, 0];
         draft.lines.forEach((l) => (l.g = l.s = l.a = 0));
       }
@@ -410,8 +454,8 @@ async function launch() {
           root.inert = false;
         }
       }
-      if (edit >= 0) games.splice(edit, 1);
-      games.unshift(draft);
+      if (edit >= 0) games.splice(edit, 1, draft);
+      else games.unshift(draft);
       games.sort((a, b) => b.date.localeCompare(a.date));
       match = games.indexOf(draft);
       season = draft.date.slice(0, 4);
@@ -436,7 +480,11 @@ async function launch() {
       season = el.value;
       if (view === "Report") view = "Games";
     }
-    if (el.id === "who") focus = +el.value;
+    if (el.id === "peer") insights.peer = +el.value;
+    if (el.id === "who") {
+      focus = +el.value;
+      insights.extra = [];
+    }
     if (el.id === "photo" && el.files?.length) {
       const file = el.files[0],
         id = focus,

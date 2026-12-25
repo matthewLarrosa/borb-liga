@@ -12,6 +12,7 @@ import {
   Download,
   Camera,
   ArrowRight,
+  ChartNoAxesCombined,
 } from "lucide";
 import { card, type stats } from "./engine.ts";
 
@@ -61,6 +62,7 @@ export function enhance(
     Games: CalendarDays,
     Shuffle,
     Cards: IdCard,
+    Stats: ChartNoAxesCombined,
     League: Users,
     start: Plus,
     export: Download,

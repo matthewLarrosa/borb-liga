@@ -16,7 +16,21 @@ Use Node 24+ and npm. `npm ci`, `npm run dev`. `npm run build` type-checks and p
 
 ### Data boundaries
 
-Private portraits (JPEG/PNG/WebP, up to 4 MB) are decoded and converted to 600 px JPEGs without original metadata. Stored in Postgres, served only to signed-in members. Include these in backup and storage budgets. Exported PNGs leave the app voluntarily. The first schema stores validated game sheets as JSONB, with optimistic version checks and revision history. No real league records ship with the repo. Import, PWA installation and live hosting are separate milestones.
+Private portraits (JPEG/PNG/WebP, up to 4 MB) are decoded and converted to 600 px JPEGs without original metadata. Stored in Postgres, served only to signed-in members. Include these in backup and storage budgets. Exported PNGs leave the app voluntarily. The first schema stores validated game sheets as JSONB, with optimistic version checks and revision history. No real league records ship with the repo. PWA installation and live hosting are separate milestones.
+
+## Analytics and season archive
+
+Stats → Form shows season records, milestones, latest 24 appearances and OVR calculated against eligible peers at that point. Compare filters the same pair to shared teams, opposing teams or full-period totals. Groups require all selected players on the same side, with or without additional teammates. Production counts only the selected players. Archive spans seasons independently of the period selector; open a year to export a card. Cards reflect the current scoring rules, not frozen snapshots.
+
+## Private Excel migration
+
+Requires Python 3 and Node 24+. Use a **trusted local workbook** with the original Game Data, Game Log and League Summary layouts. Keep it outside this repo. The importer reads cached values, never executes formulas or uploads files. Recalculate and save in Excel first. Use a single year per workbook.
+
+```sh
+npm run import -- /absolute/path/to/workbook.xlsx 2026
+```
+
+Dry run by default. Review player spellings, per-game results, awards and discrepancies locally. For goal-credit conflicts only, repeat with `--goals=log` or `--goals=data` to explicitly select a source for all goal credits. Fix other discrepancies in a copy first. Back up your database, run `npm run migrate`, sign in once as owner, then add `--apply` to the reviewed command with server-only DATABASE_URL set. Exact names link to existing players. New names create guests. Use only for games not previously entered manually. Imports are atomic; identical year/game-number retries are skipped and conflicting reruns roll back. Year-only history appears before dated entries in chronological calculations; original game numbers set order. Imported games are read-only, with original awards preserved. Do not post dry-run output publicly.
 
 ## Verify
 

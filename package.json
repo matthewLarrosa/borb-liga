@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test engine.test.ts server/test.mjs",
+    "test": "node --test engine.test.ts analytics.test.ts server/test.mjs server/import.test.mjs",
     "dev": "vite",
     "build": "tsc --noEmit --target es2023 --module nodenext --allowImportingTsExtensions --strict --skipLibCheck main.ts && vite build",
     "start": "node server/start.mjs",
-    "migrate": "node server/start.mjs --migrate"
+    "migrate": "node server/start.mjs --migrate",
+    "import": "node server/import.mjs"
   },
   "keywords": [],
   "author": "",
