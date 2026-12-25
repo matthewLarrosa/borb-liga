@@ -50,7 +50,10 @@ try {
   await page.context().setOffline(true);
   await page.locator('[data-cmd^="inc"]').first().click();
   await page.getByText(/Offline\. Reconnect/).waitFor();
+  const failedSave = new Promise((resolve) => page.once("dialog", resolve));
   await click("Save game");
+  assert.match((await failedSave).message(), /^Not saved/);
+  await page.waitForFunction(() => !document.querySelector('button:disabled[data-cmd="save"]'));
   await page.context().setOffline(false);
   await page.reload();
   await page.locator(".score").waitFor();
@@ -82,7 +85,21 @@ try {
   assert.ok((await page.locator(".list").innerText()).includes("2 : 0"));
   await click("Sign out");
   await page.getByText("Sign in with Google").waitFor();
-  console.log("private browser flow passed");
+  const cached = await page.evaluate(async () => {
+    const paths = [];
+    for (const key of await caches.keys()) {
+      const cache = await caches.open(key);
+      for (const req of await cache.keys()) paths.push(new URL(req.url).pathname);
+    }
+    return paths.sort();
+  });
+  assert.deepEqual(cached, ["/demo", "/demo.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"]);
+  await page.context().setOffline(true);
+  await page.goto(origin + "/demo");
+  await click("Games");
+  await page.locator(".list").first().waitFor();
+  await page.context().setOffline(false);
+  console.log("private browser flow and offline demo passed");
 } finally {
   await browser.close();
   server.close();
