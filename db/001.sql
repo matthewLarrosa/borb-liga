@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS games (
  id uuid PRIMARY KEY, played date NOT NULL, version integer NOT NULL DEFAULT 1,
  body jsonb NOT NULL, author text NOT NULL REFERENCES members, updated timestamptz DEFAULT now()
 );
+ALTER TABLE games ALTER COLUMN played DROP NOT NULL;
+ALTER TABLE games ADD COLUMN IF NOT EXISTS source_key text UNIQUE;
+ALTER TABLE games ADD COLUMN IF NOT EXISTS created timestamptz;
+UPDATE games SET created=updated WHERE created IS NULL;
+ALTER TABLE games ALTER COLUMN created SET DEFAULT now();
 CREATE TABLE IF NOT EXISTS revisions (
  game uuid REFERENCES games, version int NOT NULL, body jsonb NOT NULL, actor text REFERENCES members, recorded timestamptz DEFAULT now(), PRIMARY KEY(game,version)
 );

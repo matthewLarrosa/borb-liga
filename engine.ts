@@ -15,8 +15,14 @@ export type Line = {
   g: number;
   a: number;
   s: number;
+  historicalAward?: boolean;
 };
-export type Game = { date: string; lines: Line[]; other: [number, number] };
+export type Game = {
+  date: string;
+  sourceNumber?: number;
+  lines: Line[];
+  other: [number, number];
+};
 export function shuffle(ids: number[], size = Math.ceil(ids.length / 2)) {
   if (
     new Set(ids).size !== ids.length ||
@@ -67,7 +73,7 @@ export function result({ lines, other }: Game) {
     score,
     players: players.map((x) => ({
       ...x,
-      motm: x.impact === best && best > 2,
+      motm: x.historicalAward ?? (x.impact === best && best > 2),
     })),
   };
 }

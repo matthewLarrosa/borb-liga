@@ -138,7 +138,7 @@ export function createApp(db, env, identity = google(env)) {
         "select id,name,exists(select 1 from photos where player=id) as photo from players order by id",
       ),
       games: await query(
-        "select id,body,version from games order by played desc,updated desc",
+        "select id,body,version from games order by body->>'date' desc, (body->>'sourceNumber')::int desc,created desc,id",
       ),
       members:
         me.role === "owner"
@@ -253,7 +253,7 @@ export function createApp(db, env, identity = google(env)) {
     const [saved] = await query(
       version === 0
         ? `insert into games(id,played,body,author) values($1,$2,$3,$4) on conflict(id) do update set id=excluded.id where games.body=excluded.body and games.author=excluded.author and games.version=1 returning version`
-        : `with prior as (select * from games where id=$1 and version=$5 for update), changed as (update games g set played=$2,body=$3,version=g.version+1,updated=now() from prior p where g.id=p.id and g.version=p.version returning p.id,p.version,p.body) insert into revisions(game,version,body,actor) select id,version,body,$4 from changed returning version+1 as version`,
+        : `with prior as (select * from games where id=$1 and version=$5 and source_key is null for update), changed as (update games g set played=$2,body=$3,version=g.version+1,updated=now() from prior p where g.id=p.id and g.version=p.version returning p.id,p.version,p.body) insert into revisions(game,version,body,actor) select id,version,body,$4 from changed returning version+1 as version`,
       uuid,
       body.date,
       JSON.stringify(body),
@@ -275,18 +275,16 @@ export function createApp(db, env, identity = google(env)) {
           : err.code === "23503"
             ? 400
             : err.status || 500;
-    res
-      .status(code)
-      .send(
-        {
-          400: "Check the submitted values.",
-          401: "Sign in required.",
-          403: "Access denied. Ask the owner to grant access.",
-          409: "Already linked or changed. Reload and check.",
-          413: "Photo too large.",
-          415: "Use JPEG, PNG or WebP.",
-        }[code] || "Request failed.",
-      );
+    res.status(code).send(
+      {
+        400: "Check the submitted values.",
+        401: "Sign in required.",
+        403: "Access denied. Ask the owner to grant access.",
+        409: "Already linked or changed. Reload and check.",
+        413: "Photo too large.",
+        415: "Use JPEG, PNG or WebP.",
+      }[code] || "Request failed.",
+    );
   });
   return app;
 }
