@@ -205,9 +205,23 @@ export function chooseCrop(img: HTMLImageElement): Promise<Blob | null> {
       preview();
     };
     d.onclose = () => {
-      d.remove();
-      if (d.returnValue === "ok") c.toBlob(resolve, "image/png");
-      else resolve(null);
+      if (d.returnValue !== "ok") {
+        d.remove();
+        resolve(null);
+        return;
+      }
+      // Encode this bounded 800px crop before removing the dialog; idle canvas callbacks can stall in hidden tabs.
+      try {
+        const raw = atob(c.toDataURL("image/png").split(",")[1]);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        resolve(new Blob([bytes], { type: "image/png" }));
+      } catch {
+        resolve(null);
+        alert("Could not save the crop. Try another image.");
+      } finally {
+        d.remove();
+      }
     };
     preview();
     d.showModal();
