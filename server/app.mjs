@@ -122,6 +122,35 @@ export function createApp(db, env, identity = google(env)) {
     next();
   });
   app.use(express.json({ limit: "64kb" }));
+  app.get("/api/export", async (req, res) => {
+    requireThat(req.user.role === "owner");
+    const [snapshot] = await query(
+      `SELECT (SELECT json_agg(p ORDER BY id) FROM players p) AS players, (SELECT json_agg(g ORDER BY id) FROM (SELECT id,body,version,source_key,created FROM games) g) AS games, (SELECT json_agg(r ORDER BY game,version) FROM (SELECT game,version,body,recorded FROM revisions) r) AS revisions`,
+    );
+    res
+      .attachment("borb-liga-records.json")
+      .json({
+        format: 1,
+        league: env.LEAGUE_NAME || "Borb Liga",
+        exported: new Date(),
+        players: snapshot.players || [],
+        games: snapshot.games || [],
+        revisions: snapshot.revisions || [],
+      });
+  });
+  app.get(
+    [
+      "/sw.js",
+      "/icon-180.png",
+      "/icon-192.png",
+      "/icon-512.png",
+      "/manifest.webmanifest",
+      "/demo.webmanifest",
+    ],
+    (req, res) => {
+      res.sendFile(req.path.slice(1), { root: process.cwd() + "/dist" });
+    },
+  );
   app.post("/api/logout", async (req, res) => {
     await query(
       "delete from sessions where hash=$1",
@@ -133,6 +162,7 @@ export function createApp(db, env, identity = google(env)) {
     const me = req.user;
     res.json({
       me,
+      draftScope: hash("draft:" + me.email + ":" + origin),
       name: env.LEAGUE_NAME || "Borb Liga",
       players: await query(
         "select id,name,exists(select 1 from photos where player=id) as photo from players order by id",

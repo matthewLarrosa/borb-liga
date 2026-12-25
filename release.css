@@ -1,0 +1,37 @@
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+#network {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 10px 16px;
+  text-align: center;
+  background: #ffda83;
+  color: #151515;
+  font-weight: 600;
+}
+main {
+  padding-top: max(20px, env(safe-area-inset-top));
+}
+main > aside {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+footer details {
+  width: 100%;
+  line-height: 1.6;
+}
+footer details p {
+  max-width: 58ch;
+}
+footer a {
+  padding-block: 12px;
+}
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}

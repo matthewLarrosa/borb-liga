@@ -4,9 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Borb Liga · Matchbook</title>
+    <meta name="theme-color" content="#101011" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Borb Liga" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <script>
+      if (location.protocol.startsWith("http")) {
+        const manifest = document.createElement("link");
+        manifest.rel = "manifest";
+        manifest.href = /^\/league\/?$/.test(location.pathname)
+          ? "/manifest.webmanifest"
+          : "/demo.webmanifest";
+        document.head.append(manifest);
+      }
+    </script>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/polish.css" />
     <link rel="stylesheet" href="/insights.css" />
+    <link rel="stylesheet" href="/release.css" />
   </head>
   <body>
     <main></main>

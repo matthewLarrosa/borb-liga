@@ -5,6 +5,8 @@ import { stamp } from "./analytics.ts";
 import { Insights } from "./insights.ts";
 const insights = new Insights();
 import { live, load, request, settings, escapeHTML } from "./league.ts";
+import { clearDraft, persist, resume, install } from "./recovery.ts";
+install();
 const root = document.querySelector("main")!;
 async function launch() {
   const state = live ? await load() : null;
@@ -67,6 +69,14 @@ async function launch() {
     subtract = false,
     undo: Game[] = [],
     size = 4;
+  const recovered = state && resume(state);
+  if (recovered) {
+    ({ draft, edit, gameKey, view } = recovered);
+    selected = draft.lines.map((l) => l.id);
+    size = draft.lines.filter((l) => l.side === 0).length;
+  }
+  const saveDraft = () =>
+    !state || persist(state, draft, view, gameKey, records.get(games[edit]));
   const portraits = new Map<number, string>(),
     filters = [
       "Home",
@@ -207,6 +217,27 @@ async function launch() {
       ? `${state.me.role} · Private league ${btn("Sign out", "logout", "plain")}`
       : `Fictional demo · Changes last until reload ${btn("Reset", "reset", "plain")}`;
     root.innerHTML = `<header><div class="row"><img class="brand" src="${logo}" alt=""><strong>Borb Liga</strong></div><small>${state ? "Private" : "Demo"} league</small>${active ? "" : `<select id="season" aria-label="Season">${[...years, ""].map((y) => `<option value="${y}" ${season === y ? "selected" : ""}>${y || "All time"}</option>`).join("")}</select>`}</header><nav>${filters.map((t) => btn(t, t, t === view ? "on" : "")).join("")}</nav>${body}<footer>${footer}</footer>`;
+    if (state && draft) {
+      const ok = saveDraft();
+      root
+        .querySelector("nav")!
+        .insertAdjacentHTML(
+          "afterend",
+          `<aside role="status">${ok ? "Draft on this device · Not submitted" : "Storage unavailable. Keep this page open until saved."}</aside>`,
+        );
+    }
+    if (view === "League" && state?.me.role === "owner")
+      root.insertAdjacentHTML(
+        "beforeend",
+        '<section><h2>League backup</h2><p>Roster, results and correction history. Excludes private photos and accounts.</p><a download href="/api/export">Download records (.json)</a></section>',
+      );
+    if (location.protocol !== "file:")
+      root
+        .querySelector("footer")!
+        .insertAdjacentHTML(
+          "beforeend",
+          "<details><summary>Install on your phone</summary><p>iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open Chrome’s menu and choose Install app or Add to Home screen. Install from /league for private games or /demo for practice.</p></details>",
+        );
     if (view === "Cards" && state) {
       root.querySelector(".profile p")!.textContent =
         "Private to your league · JPEG, PNG or WebP, up to 4 MB.";
@@ -278,6 +309,7 @@ async function launch() {
   };
   root.onclick = async (e) => {
     if (pending) return;
+    const wasDraft = !!draft;
     const cmd = (e.target as HTMLElement).closest("button")?.dataset.cmd;
     if (!cmd) return;
     const [action, arg, k] = cmd.split(" "),
@@ -318,7 +350,9 @@ async function launch() {
     }
     if (action === "logout") {
       try {
+        if (draft && !confirm("Sign out and discard this draft?")) return;
         await request("logout", {});
+        if (state) clearDraft(state);
         location.reload();
       } catch (err) {
         alert(String(err));
@@ -462,6 +496,7 @@ async function launch() {
       draft = undefined;
       view = "Report";
     }
+    if (state && wasDraft && !draft) clearDraft(state);
     render(animate);
     if (scroll) window.scrollTo(0, 0);
   };
@@ -474,6 +509,7 @@ async function launch() {
     }
     if (el.id === "date" && draft) {
       draft.date = el.value;
+      if (draft.date) saveDraft();
       return;
     }
     if (el.id === "season") {
@@ -522,6 +558,19 @@ async function launch() {
 }
 launch().catch((err) => {
   root.innerHTML =
-    '<h1>Borb Liga</h1><p></p><br><a href="/auth/google">Sign in with Google</a>';
-  root.querySelector("p")!.textContent = String(err);
+    '<h1>Borb Liga</h1><p></p><br><a href="/demo">Try the public demo</a>';
+  const message = String(err);
+  if (message.includes("Please sign in"))
+    root.insertAdjacentHTML(
+      "beforeend",
+      '<div class="bar"><a href="/auth/google">Sign in with Google</a></div>',
+    );
+  else
+    root.insertAdjacentHTML(
+      "beforeend",
+      '<div class="bar"><a href="/league">Retry connection</a></div>',
+    );
+  root.querySelector("p")!.textContent = navigator.onLine
+    ? message
+    : "Connect to verify access and recover saved drafts.";
 });

@@ -81,6 +81,17 @@ test("Postgres: allowlist, membership, match persistence, private portraits, cor
   assert.equal(state.games.length, 1);
   assert.equal(state.games[0].version, 2);
   assert.equal(state.players[0].photo, true);
+  await reader.get("/api/export").expect(403);
+  await request(app).get("/api/export").expect(401);
+  const exportFile = await owner
+    .get("/api/export")
+    .expect("Cache-Control", /no-store/)
+    .expect(200);
+  const snapshot = JSON.parse(exportFile.text);
+  assert.equal(snapshot.games.length, 1);
+  assert.equal(snapshot.players.length, 2);
+  assert.equal(snapshot.revisions.length, 1);
+  assert.doesNotMatch(exportFile.text, /example.org|jpeg|session|subject/);
   assert.equal(state.members.length, 0);
   assert.equal((await db.query("select * from revisions")).rows.length, 1);
   await post(owner, "members", { ...grant, role: "revoke" }).expect(204);

@@ -5,7 +5,8 @@ type Member = {
   player: number | null;
   role: "owner" | "admin" | "member";
 };
-type State = {
+export type State = {
+  draftScope: string;
   name: string;
   me: Member;
   members: Member[];

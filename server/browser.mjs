@@ -44,8 +44,17 @@ try {
   await click("Home");
   await click("Shuffle");
   await click("⇄ Deal teams");
+  await page.reload();
   await click("Use teams");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.context().setOffline(true);
   await page.locator('[data-cmd^="inc"]').first().click();
+  await page.getByText(/Offline\. Reconnect/).waitFor();
+  await click("Save game");
+  await page.context().setOffline(false);
+  await page.reload();
+  await page.locator(".score").waitFor();
+  assert.equal(await page.locator(".score").textContent(), "1 : 0");
   await click("Save game");
   await page.getByText("Game report").waitFor();
   await page.reload();
