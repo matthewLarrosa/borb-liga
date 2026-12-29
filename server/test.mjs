@@ -63,6 +63,29 @@ test("Postgres: allowlist, membership, match persistence, private portraits, cor
   await upload(1).expect(204);
   await request(app).get("/api/photos/1").expect(401);
   await owner.get("/api/photos/1").expect("Content-Type", /jpeg/).expect(200);
+  assert.equal((await owner.get("/api/state")).body.players[0].framed, false);
+  const transparent = await sharp({
+    create: {
+      width: 20,
+      height: 20,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .png()
+    .toBuffer();
+  await reader
+    .put("/api/photos/1?framed=1")
+    .set("Origin", env.ORIGIN)
+    .type("image/png")
+    .send(transparent)
+    .expect(204);
+  const saved = await owner
+    .get("/api/photos/1")
+    .expect("Content-Type", /webp/)
+    .expect(200);
+  assert.equal((await sharp(saved.body).raw().toBuffer())[3], 0);
+  assert.equal((await owner.get("/api/state")).body.players[0].framed, true);
   const path = "/api/games/" + crypto.randomUUID(),
     g = {
       date: "2025-02-03",

@@ -280,6 +280,7 @@ async function launch() {
         year ?? season,
         leagueName,
         portraits.get(id),
+        !!state && !state.players[id].framed,
       ).then(() => {
         if (download) download.disabled = false;
       });
@@ -527,14 +528,29 @@ async function launch() {
         img = new Image(),
         url = URL.createObjectURL(file);
       img.onload = async () => {
-        const cropped = await chooseCrop(img);
+        const pool = ids.map((i) => stats(scope(), i));
+        const cropped = await chooseCrop(img, [
+          pool[id],
+          card(pool[id], pool),
+          names[id],
+          season,
+          leagueName,
+        ]);
         URL.revokeObjectURL(url);
         el.value = "";
         if (!cropped) return;
         if (state) {
           try {
-            await request("photos/" + state.players[id].id, cropped, "PUT");
-            portraits.set(id, `/api/photos/${state.players[id].id}`);
+            await request(
+              `photos/${state.players[id].id}?framed=1`,
+              cropped,
+              "PUT",
+            );
+            state.players[id].framed = true;
+            portraits.set(
+              id,
+              `/api/photos/${state.players[id].id}?v=${Date.now()}`,
+            );
           } catch (err) {
             alert(String(err));
           }

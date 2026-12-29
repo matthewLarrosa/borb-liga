@@ -70,7 +70,8 @@ export function createApp(db, env, identity = google(env)) {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "X-Frame-Options": "DENY",
-      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
     });
     if (req.method !== "GET" && req.get("origin") !== origin)
       return res.sendStatus(403);
@@ -128,16 +129,14 @@ export function createApp(db, env, identity = google(env)) {
     const [snapshot] = await query(
       `SELECT (SELECT json_agg(p ORDER BY id) FROM players p) AS players, (SELECT json_agg(g ORDER BY id) FROM (SELECT id,body,version,source_key,created FROM games) g) AS games, (SELECT json_agg(r ORDER BY game,version) FROM (SELECT game,version,body,recorded FROM revisions) r) AS revisions`,
     );
-    res
-      .attachment("borb-liga-records.json")
-      .json({
-        format: 1,
-        league: env.LEAGUE_NAME || "Borb Liga",
-        exported: new Date(),
-        players: snapshot.players || [],
-        games: snapshot.games || [],
-        revisions: snapshot.revisions || [],
-      });
+    res.attachment("borb-liga-records.json").json({
+      format: 1,
+      league: env.LEAGUE_NAME || "Borb Liga",
+      exported: new Date(),
+      players: snapshot.players || [],
+      games: snapshot.games || [],
+      revisions: snapshot.revisions || [],
+    });
   });
   app.get(
     [
@@ -166,7 +165,7 @@ export function createApp(db, env, identity = google(env)) {
       draftScope: hash("draft:" + me.email + ":" + origin),
       name: env.LEAGUE_NAME || "Borb Liga",
       players: await query(
-        "select id,name,exists(select 1 from photos where player=id) as photo from players order by id",
+        "select id,name,player is not null as photo,coalesce(substring(jpeg from 1 for 4)='RIFF'::bytea,false) as framed from players left join photos on player=id order by id",
       ),
       games: await query(
         "select id,body,version from games order by body->>'date' desc, (body->>'sourceNumber')::int desc,created desc,id",
@@ -209,7 +208,12 @@ export function createApp(db, env, identity = google(env)) {
       z.coerce.number().int().positive().parse(req.params.id),
     );
     requireThat(r, 404);
-    res.type("image/jpeg").send(Buffer.from(r.jpeg));
+    const bytes = Buffer.from(r.jpeg);
+    res
+      .type(
+        bytes.toString("ascii", 0, 4) === "RIFF" ? "image/webp" : "image/jpeg",
+      )
+      .send(bytes);
   });
   app.use("/api/photos/:id", (req, res, next) => {
     const player = z.coerce.number().int().positive().parse(req.params.id);
@@ -224,15 +228,18 @@ export function createApp(db, env, identity = google(env)) {
       const img = sharp(req.body, { limitInputPixels: 26000000 });
       const meta = await img.metadata().catch(() => null);
       requireThat(["jpeg", "png", "webp"].includes(meta?.format), 415);
-      const jpg = await img
-        .rotate()
-        .resize(600, 600)
-        .jpeg({ quality: 82 })
-        .toBuffer();
+      // The legacy bytea column holds JPEGs for old clients and pre-framed WebP for new ones.
+      const resized = img.rotate().resize(600, 600);
+      const bytes = await (
+        req.query.framed === "1"
+          ? resized.webp({ quality: 88, alphaQuality: 95 })
+          : resized.jpeg({ quality: 82 })
+      ).toBuffer();
+      requireThat(bytes.length <= 500000, 413);
       await query(
         "insert into photos(player,jpeg) values($1,$2) on conflict(player) do update set jpeg=excluded.jpeg",
         req.params.id,
-        jpg,
+        bytes,
       );
       res.sendStatus(204);
     },

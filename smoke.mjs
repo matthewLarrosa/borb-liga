@@ -63,7 +63,22 @@ try {
       mimeType: "image/png",
       buffer: image,
     });
-    await page.getByLabel("Zoom").fill("145");
+    const live = page.locator("dialog canvas[data-ready=yes]");
+    const snapshot = () => live.evaluate((c) => c.toDataURL());
+    let before = await snapshot();
+    for (const [label, value] of [
+      ["Zoom", "145"],
+      ["Horizontal", "70"],
+      ["Vertical", "60"],
+    ]) {
+      await page.getByLabel(label).fill(value);
+      const after = await snapshot();
+      assert.ok(before !== after, label);
+      before = after;
+    }
+    await page.getByLabel("Circular fade").uncheck();
+    assert.ok(before !== (await snapshot()));
+    await fits();
     await tap("Use photo");
     await page.getByText("Remove", { exact: true }).waitFor();
     const download = page.waitForEvent("download");

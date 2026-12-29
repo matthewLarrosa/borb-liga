@@ -161,10 +161,37 @@ dialog::backdrop {
   background: #000b;
 }
 dialog canvas {
-  width: min(100%, 42vh);
-  margin-block: 12px;
+  width: min(100%, 34vh);
+  width: min(100%, 35dvh, max(150px, calc(75dvh - 245px)));
+  margin-block: 6px;
   touch-action: none;
   cursor: grab;
+}
+dialog.frame h2 {
+  margin: 0;
+  font-size: 19px;
+}
+dialog.frame p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+dialog.frame input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+dialog.frame label {
+  min-height: 36px;
+  font-size: 14px;
+  gap: 6px;
+}
+dialog.frame .bar {
+  margin-top: 10px;
+  justify-content: space-between;
+}
+dialog.frame canvas:active {
+  cursor: grabbing;
 }
 dialog label {
   display: flex;

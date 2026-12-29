@@ -16,7 +16,7 @@ Use Node 24+ and npm. `npm ci`, `npm run dev`. `npm run build` type-checks and p
 
 ### Data boundaries
 
-Private portraits (JPEG/PNG/WebP, up to 4 MB) are decoded and converted to 600 px JPEGs without original metadata. Stored in Postgres, served only to signed-in members. Include these in backup and storage budgets. Exported PNGs leave the app voluntarily. The first schema stores validated game sheets as JSONB, with optimistic version checks and revision history. No real league records ship with the repo. See [deployment, phone installation and backups](DEPLOY.md).
+Private portraits (JPEG/PNG/WebP, up to 4 MB) are decoded and converted to 600 px images without original metadata. New card crops use alpha-preserving WebP with the selected edge treatment baked in. Older JPEGs still receive the circular fade when displayed. Re-upload the original PNG to recover previously flattened transparency. Stored in Postgres, served only to signed-in members. Include these in backup and storage budgets. Exported PNGs leave the app voluntarily. The first schema stores validated game sheets as JSONB, with optimistic version checks and revision history. No real league records ship with the repo. See [deployment, phone installation and backups](DEPLOY.md).
 
 ## Analytics and season archive
 

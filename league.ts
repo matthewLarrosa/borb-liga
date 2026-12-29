@@ -10,7 +10,7 @@ export type State = {
   name: string;
   me: Member;
   members: Member[];
-  players: { name: string; id: number; photo: boolean }[];
+  players: { name: string; id: number; photo: boolean; framed?: boolean }[];
   games: { body: Game; id: string; version: number }[];
 };
 export async function request(

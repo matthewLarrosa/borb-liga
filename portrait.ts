@@ -20,25 +20,32 @@ export async function paintCard(
   name: string,
   season: string,
   league: string,
-  photo?: string,
+  photo?: string | HTMLCanvasElement,
+  fade = true,
 ) {
   const tier = rating?.tier ?? "Unrated";
   canvas.dataset.tier = tier;
-  canvas.width = 1260;
-  canvas.height = 1680;
+  const scale = photo instanceof HTMLCanvasElement ? 2 : 3;
+  if (canvas.width !== 420 * scale || canvas.height !== 560 * scale) {
+    canvas.width = 420 * scale;
+    canvas.height = 560 * scale;
+  }
   canvas.setAttribute(
     "aria-label",
     `${name}, ${tier}, ${rating?.ovr ?? "no rating"}, ${p.n} games`,
   );
   const pic = new Image();
-  if (photo) pic.src = photo;
-  await Promise.allSettled([
-    crest.decode(),
-    document.fonts.ready,
-    ...(photo ? [pic.decode()] : []),
-  ]);
+  if (typeof photo === "string") pic.src = photo;
+  if (!(photo instanceof HTMLCanvasElement))
+    await Promise.allSettled([
+      crest.decode(),
+      document.fonts.ready,
+      ...(photo ? [pic.decode()] : []),
+    ]);
   const c = canvas.getContext("2d")!;
-  c.scale(3, 3);
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.save();
+  c.scale(scale, scale);
   c.textAlign = "center";
   const [ink, mid, base, edge, glint] = metals[tier];
   const text = (
@@ -117,18 +124,17 @@ export async function paintCard(
   text("OVR", 156, 14, 94);
   text(tier.toUpperCase(), 179, 14, 94, 730);
   if (crest.naturalWidth) c.drawImage(crest, 71, 195, 46, 46);
-  if (pic.naturalWidth) {
-    const layer = document.createElement("canvas");
-    layer.width = layer.height = 696;
-    const l = layer.getContext("2d")!;
-    l.drawImage(pic, 0, 0, 696, 696);
-    l.globalCompositeOperation = "destination-in";
-    const mask = l.createRadialGradient(348, 332, 215, 348, 332, 352);
-    mask.addColorStop(0, "#000");
-    mask.addColorStop(1, "transparent");
-    l.fillStyle = mask;
-    l.fillRect(0, 0, 696, 696);
-    c.drawImage(layer, 139, 52, 232, 232);
+  if (photo instanceof HTMLCanvasElement || pic.naturalWidth) {
+    let source = photo instanceof HTMLCanvasElement ? photo : pic;
+    if (fade) {
+      const layer = document.createElement("canvas");
+      layer.width = layer.height = 696;
+      const l = layer.getContext("2d")!;
+      l.drawImage(source, 0, 0, 696, 696);
+      soften(l);
+      source = layer;
+    }
+    c.drawImage(source, 139, 52, 232, 232);
   } else {
     c.save();
     c.globalAlpha = 0.12;
@@ -169,39 +175,84 @@ export async function paintCard(
   text(season || "CAREER", 507, 12);
   c.fillStyle = ink;
   c.fillRect(207, 518, 6, 6);
+  c.restore();
   canvas.dataset.ready = "yes";
 }
-export function chooseCrop(img: HTMLImageElement): Promise<Blob | null> {
+function soften(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-in";
+  const mask = ctx.createRadialGradient(348, 332, 215, 348, 332, 352);
+  mask.addColorStop(0, "#000");
+  mask.addColorStop(1, "transparent");
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, 696, 696);
+  ctx.restore();
+}
+export function chooseCrop(
+  img: HTMLImageElement,
+  details: [
+    ReturnType<typeof stats>,
+    ReturnType<typeof card>,
+    string,
+    string,
+    string,
+  ],
+): Promise<Blob | null> {
   return new Promise((resolve) => {
     const d = document.createElement("dialog");
-    d.innerHTML = `<h2>Frame your portrait</h2><p>Drag to position, or adjust the sliders.</p><canvas width="800" height="800"></canvas>${["Zoom", "Horizontal", "Vertical"].map((s, i) => `<label>${s}<input aria-label="${s}" type="range" min="${i ? 0 : 100}" max="${i ? 100 : 300}" value="${i ? 50 : 110}"></label>`).join("")}<form method="dialog" class="bar"><button value="cancel">Cancel</button><button class="primary" value="ok">Use photo</button></form>`;
+    d.className = "frame";
+    d.setAttribute("aria-labelledby", "frame-title");
+    d.innerHTML = `<h2 id="frame-title">Frame your portrait</h2><p>Drag the photo on the card or use the sliders.</p><canvas></canvas>${["Zoom", "Horizontal", "Vertical"].map((s, i) => `<label>${s}<input aria-label="${s}" type="range" min="${i ? 0 : 25}" max="${i ? 100 : 300}" value="${i ? 50 : 110}"></label>`).join("")}<label>Circular fade<input type="checkbox" checked></label><p>Turn off for transparent cutouts.</p><form method="dialog" class="bar"><button value="cancel">Cancel</button><button class="primary" value="ok">Use photo</button></form>`;
     document.body.append(d);
     const c = d.querySelector("canvas")!,
-      ctx = c.getContext("2d")!,
-      [zoom, x, y] = d.querySelectorAll("input");
-    const side = () => (Math.min(img.width, img.height) * 100) / +zoom.value;
+      crop = document.createElement("canvas"),
+      ctx = crop.getContext("2d")!,
+      [zoom, x, y, fade] = d.querySelectorAll("input");
+    crop.width = crop.height = 696;
+    function geometry() {
+      const scale =
+        (696 * zoom.valueAsNumber) / 100 / Math.min(img.width, img.height);
+      const w = img.width * scale,
+        h = img.height * scale;
+      return {
+        w,
+        h,
+        dx: Math.max(348, Math.abs(696 - w)),
+        dy: Math.max(348, Math.abs(696 - h)),
+      };
+    }
     function preview() {
-      const s = side();
-      ctx.clearRect(0, 0, 800, 800);
+      const { w, h, dx, dy } = geometry();
+      ctx.clearRect(0, 0, 696, 696);
       ctx.drawImage(
         img,
-        ((img.width - s) * +x.value) / 100,
-        ((img.height - s) * +y.value) / 100,
-        s,
-        s,
-        0,
-        0,
-        800,
-        800,
+        (696 - w) / 2 + (dx * (x.valueAsNumber - 50)) / 100,
+        (696 - h) / 2 + (dy * (y.valueAsNumber - 50)) / 100,
+        w,
+        h,
       );
+      if (fade.checked) soften(ctx);
+      void paintCard(c, ...details, crop, false);
     }
     d.oninput = preview;
-    c.onpointerdown = (e) => c.setPointerCapture(e.pointerId);
+    let startX = 0,
+      startY = 0,
+      originX = 0,
+      originY = 0;
+    c.onpointerdown = (e) => {
+      if (!e.isPrimary) return;
+      c.setPointerCapture(e.pointerId);
+      startX = e.clientX;
+      startY = e.clientY;
+      originX = x.valueAsNumber;
+      originY = y.valueAsNumber;
+    };
     c.onpointermove = (e) => {
-      if (!c.hasPointerCapture(e.pointerId)) return;
-      const k = (side() * 100) / c.clientWidth;
-      x.valueAsNumber -= (e.movementX * k) / Math.max(1, img.width - side());
-      y.valueAsNumber -= (e.movementY * k) / Math.max(1, img.height - side());
+      if (!e.isPrimary || !c.hasPointerCapture(e.pointerId)) return;
+      const { dx, dy } = geometry(),
+        k = (1260 * 100) / c.getBoundingClientRect().width;
+      x.valueAsNumber = originX + ((e.clientX - startX) * k) / dx;
+      y.valueAsNumber = originY + ((e.clientY - startY) * k) / dy;
       preview();
     };
     d.onclose = () => {
@@ -210,9 +261,9 @@ export function chooseCrop(img: HTMLImageElement): Promise<Blob | null> {
         resolve(null);
         return;
       }
-      // Encode this bounded 800px crop before removing the dialog; idle canvas callbacks can stall in hidden tabs.
+      // Save the portrait layer only, never the card or its stats.
       try {
-        const raw = atob(c.toDataURL("image/png").split(",")[1]);
+        const raw = atob(crop.toDataURL("image/png").split(",")[1]);
         const bytes = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
         resolve(new Blob([bytes], { type: "image/png" }));
