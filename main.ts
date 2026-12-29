@@ -8,6 +8,35 @@ import { live, load, request, settings, escapeHTML } from "./league.ts";
 import { clearDraft, persist, resume, install } from "./recovery.ts";
 install();
 const root = document.querySelector("main")!;
+// Keep the tab bar outside the mobile scroll area, including when Safari's bars resize.
+const mobile = matchMedia("(max-width: 700px)");
+function layoutTabs() {
+  const nav = root.querySelector("nav");
+  if (!nav) return;
+  const screen = root.querySelector<HTMLElement>(".screen");
+  if (mobile.matches && !screen) {
+    const content = document.createElement("div");
+    content.className = "screen";
+    nav.remove();
+    content.append(...root.childNodes);
+    root.append(content, nav);
+  } else if (!mobile.matches && screen) {
+    screen.replaceWith(...screen.childNodes);
+    root.querySelector("header")!.after(nav);
+  }
+}
+mobile.addEventListener("change", layoutTabs);
+const pageScroll = () => root.querySelector<HTMLElement>(".screen") ?? window;
+// WebKit can still begin native magnification despite touch-action.
+for (const type of ["gesturestart", "gesturechange"]) {
+  document.addEventListener(
+    type,
+    (e) => {
+      if (matchMedia("(pointer: coarse)").matches) e.preventDefault();
+    },
+    { passive: false },
+  );
+}
 async function launch() {
   const state = live ? await load() : null;
   const admin = state?.me.role !== "member";
@@ -106,6 +135,7 @@ async function launch() {
     );
   }
   function render(animate = false) {
+    const scrollTop = root.querySelector(".screen")?.scrollTop ?? 0;
     const history = scope(),
       all = ids.map((id) => stats(history, id)),
       p = all[focus],
@@ -258,6 +288,8 @@ async function launch() {
             .map((x) => x.id)
         : [],
     );
+    layoutTabs();
+    if (mobile.matches) pageScroll().scrollTo(0, scrollTop);
     for (const canvas of root.querySelectorAll("canvas")) {
       const id = Number(canvas.dataset.id ?? focus);
       const download =
@@ -324,14 +356,14 @@ async function launch() {
       insights.peer = i;
       insights.mode = "Together";
       render();
-      scrollTo(0, 0);
+      pageScroll().scrollTo(0, 0);
       return;
     }
     if (action === "year") {
       season = arg;
       view = "Cards";
       render();
-      scrollTo(0, 0);
+      pageScroll().scrollTo(0, 0);
       return;
     }
     if (action === "theme") {
@@ -499,7 +531,7 @@ async function launch() {
     }
     if (state && wasDraft && !draft) clearDraft(state);
     render(animate);
-    if (scroll) window.scrollTo(0, 0);
+    if (scroll) pageScroll().scrollTo(0, 0);
   };
   root.onchange = (e) => {
     const el = e.target as HTMLInputElement;

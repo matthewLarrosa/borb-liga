@@ -16,7 +16,35 @@
 main {
   padding-top: max(20px, env(safe-area-inset-top));
 }
-main > aside {
+@media (pointer: coarse) {
+  html,
+  body,
+  main,
+  .screen,
+  dialog,
+  nav,
+  button,
+  a,
+  summary,
+  label {
+    touch-action: pan-y;
+  }
+  html,
+  body {
+    overscroll-behavior-x: none;
+    overflow-x: clip;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  input[type="range"] {
+    touch-action: none;
+  }
+}
+main > aside,
+.screen > aside {
   margin: 10px 0;
   color: var(--muted);
   font-size: 14px;

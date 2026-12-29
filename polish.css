@@ -269,8 +269,35 @@ main[data-screen="Deal"] .chip strong {
   }
 }
 @media (max-width: 700px) {
+  body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
   main {
-    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    margin: 0;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  main[data-screen] {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  .screen {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: max(20px, env(safe-area-inset-top)) 16px 32px;
+  }
+  #network {
+    flex: none;
+    padding-top: max(10px, env(safe-area-inset-top));
   }
   header {
     margin-bottom: 24px;
@@ -287,9 +314,8 @@ main[data-screen="Deal"] .chip strong {
     gap: 8px;
   }
   nav {
-    position: fixed;
-    z-index: 5;
-    inset: auto 0 0;
+    flex: none;
+    overflow: visible;
     padding: 0 4px env(safe-area-inset-bottom);
     background: var(--bg);
     margin: 0;
