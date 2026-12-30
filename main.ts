@@ -649,21 +649,11 @@ async function launch() {
   };
   render();
 }
+import { welcome } from "./welcome.ts";
 launch().catch((err) => {
-  root.innerHTML =
-    '<h1>Borb Liga</h1><p></p><br><a href="/demo">Try the public demo</a>';
-  const message = String(err);
-  if (message.includes("Please sign in"))
-    root.insertAdjacentHTML(
-      "beforeend",
-      '<div class="bar"><a href="/auth/google">Sign in with Google</a></div>',
-    );
-  else
-    root.insertAdjacentHTML(
-      "beforeend",
-      '<div class="bar"><a href="/league">Retry connection</a></div>',
-    );
-  root.querySelector("p")!.textContent = navigator.onLine
-    ? message
-    : "Connect to verify access and recover saved drafts.";
+  const show = () =>
+    welcome(root, err instanceof Error && err.message === "Please sign in.");
+  show();
+  window.addEventListener("online", show);
+  window.addEventListener("offline", show);
 });
