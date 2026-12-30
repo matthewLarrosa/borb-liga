@@ -272,13 +272,6 @@ async function launch() {
         "beforeend",
         '<section><h2>League backup</h2><p>Roster, results and correction history. Excludes private photos and accounts.</p><a download href="/api/export">Download records (.json)</a></section>',
       );
-    if (location.protocol !== "file:")
-      root
-        .querySelector("footer")!
-        .insertAdjacentHTML(
-          "beforeend",
-          "<details><summary>Install on your phone</summary><p>iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open Chrome’s menu and choose Install app or Add to Home screen. Install from /league for private games or /demo for practice.</p></details>",
-        );
     if (view === "Cards" && state) {
       root.querySelector(".profile p")!.textContent =
         "Private to your league · JPEG, PNG or WebP, up to 4 MB.";

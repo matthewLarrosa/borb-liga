@@ -49,13 +49,6 @@ main > aside,
   color: var(--muted);
   font-size: 14px;
 }
-footer details {
-  width: 100%;
-  line-height: 1.6;
-}
-footer details p {
-  max-width: 58ch;
-}
 footer a {
   padding-block: 12px;
 }
