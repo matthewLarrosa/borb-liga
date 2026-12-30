@@ -26,7 +26,7 @@ export function group(games: Game[], ids: number[]) {
     m: sum("m"),
   };
 }
-export function history(games: Game[], id: number, ids: number[]) {
+export function history(games: Game[], id: number, ids: number[], limit = 24) {
   const apps = games
     .flatMap((g, index) => {
       const p = result(g).players.find((l) => l.id === id);
@@ -41,7 +41,7 @@ export function history(games: Game[], id: number, ids: number[]) {
   }
   const peak = (k: "g" | "a" | "s") =>
     apps.reduce((n, p) => Math.max(n, p[k]), 0);
-  const samples = apps.slice(-24).map((p) => {
+  const samples = apps.slice(-limit).map((p) => {
     const snapshot = games.slice(p.index),
       peers = ids.map((i) => stats(snapshot, i));
     return {

@@ -3,6 +3,9 @@ import { paintCard, chooseCrop, logo } from "./portrait.ts";
 import { enhance, theme } from "./presentation.ts";
 import { stamp } from "./analytics.ts";
 import { Insights } from "./insights.ts";
+import { around, balanced, ratings } from "./season.ts";
+import { bindPlots } from "./plots.ts";
+import { downloadDay } from "./boards.ts";
 const insights = new Insights();
 import { live, load, request, settings, escapeHTML } from "./league.ts";
 import { clearDraft, persist, resume, install } from "./recovery.ts";
@@ -72,7 +75,7 @@ async function launch() {
         })),
       }))
     : Array.from({ length: 15 }, (_, i) => ({
-        date: `${i < 12 ? "2026" : "2025"}-01-${15 - i}`,
+        date: `${i < 12 ? "2026" : "2025"}-01-${String(15 - i).padStart(2, "0")}`,
         other: [0, 0],
         lines: Array.from({ length: 8 }, (_, j) => ({
           id: (i * 3 + j * 7) % 10,
@@ -142,7 +145,15 @@ async function launch() {
       active = !!draft;
     let body = "";
     if (view === "Stats")
-      body = insights.display(names, focus, games, history, season, list);
+      body = insights.display(
+        names,
+        focus,
+        games,
+        history,
+        season,
+        list,
+        portraits,
+      );
     else if (view === "League" && state) body = settings(state);
     else if (view === "Home") {
       const sorted = all
@@ -180,7 +191,7 @@ async function launch() {
               )
               .join(
                 "",
-              )}</select></div><div class="bar">${btn("⇄ Deal teams", "deal", "primary")}${btn("In pick order", "manual")}</div>`
+              )}</select></div><div class="bar">${btn("⇄ Deal teams", "deal", "primary")}${btn("In pick order", "manual")}${btn("Balance by OVR", "balance")}</div><p class="muted">Balance aims for similar average ratings. Unrated players use the league average. Without ratings, teams are random.</p>`
       }</section>`;
     else {
       const g = draft || games[match],
@@ -242,7 +253,7 @@ async function launch() {
     ]
       .sort()
       .reverse();
-    if (view === "Home") body += "</div>";
+    if (view === "Home") body += "</div>" + around(history, names);
     const footer = state
       ? `${state.me.role} · Private league ${btn("Sign out", "logout", "plain")}`
       : `Fictional demo · Changes last until reload ${btn("Reset", "reset", "plain")}`;
@@ -289,6 +300,7 @@ async function launch() {
         : [],
     );
     layoutTabs();
+    if (view === "Stats") bindPlots(root);
     if (mobile.matches) pageScroll().scrollTo(0, scrollTop);
     for (const canvas of root.querySelectorAll("canvas")) {
       const id = Number(canvas.dataset.id ?? focus);
@@ -347,12 +359,33 @@ async function launch() {
     if (!cmd) return;
     const [action, arg, k] = cmd.split(" "),
       i = +arg;
-    if (["panel", "pair", "trend", "group"].includes(action)) {
+    if (action === "recap") {
+      downloadDay(leagueName);
+      return;
+    }
+    if (action === "leagueStats") {
+      view = "Stats";
+      insights.tab = "League";
+      render();
+      pageScroll().scrollTo(0, 0);
+      return;
+    }
+    if (action === "matrix") {
+      focus = i;
+      insights.peer = +k;
+      insights.tab = "Compare";
+      insights.mode = "Together";
+      render();
+      pageScroll().scrollTo(0, 0);
+      return;
+    }
+    if (["panel", "pair", "trend", "group", "dna"].includes(action)) {
       insights.change(action, arg);
       render();
       return;
     }
     if (action === "partner") {
+      insights.tab = "Compare";
       insights.peer = i;
       insights.mode = "Together";
       render();
@@ -443,12 +476,19 @@ async function launch() {
               : [...selected, i];
       size = Math.ceil(selected.length / 2);
       scroll = false;
-    } else if (action === "deal" || action === "manual" || action === "remix") {
+    } else if (["balance", "deal", "manual", "remix"].includes(action)) {
       if (action === "remix") {
         selected = games[match].lines.map((x) => x.id);
         begin();
       }
-      let lines = shuffle(selected, size);
+      let lines =
+        action === "balance"
+          ? balanced(
+              selected,
+              size,
+              ratings(scope(), ids).map((r) => r?.ovr ?? null),
+            )
+          : shuffle(selected, size);
       if (action === "manual")
         lines = lines.map((l, j) => ({ ...l, id: selected[j] }));
       draft = { date: today, lines, other: [0, 0] };
@@ -549,6 +589,11 @@ async function launch() {
       season = el.value;
       if (view === "Report") view = "Games";
     }
+    if (el.id === "axes") insights.axis = +el.value;
+    if (el.id === "window") insights.range = +el.value;
+    if (el.id === "overlay") insights.overlay = +el.value;
+    if (el.id === "matchday") insights.date = el.value;
+    if (el.closest(".plot")) return;
     if (el.id === "peer") insights.peer = +el.value;
     if (el.id === "who") {
       focus = +el.value;

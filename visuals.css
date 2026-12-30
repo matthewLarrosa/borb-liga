@@ -1,0 +1,208 @@
+.panels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 14px 0;
+  gap: 3px;
+}
+.panels button {
+  font-size: clamp(11px, 3.18vw, 15px);
+  padding: 0 2px;
+  min-width: 0;
+}
+.plot,
+.dna,
+.mapplot {
+  display: block;
+  margin: 16px auto;
+  max-width: 600px;
+}
+.plotarea {
+  position: relative;
+}
+.plot .chart {
+  max-height: none;
+  margin: 0;
+}
+.plot input[type="range"] {
+  position: absolute;
+  inset: 0 6%;
+  width: 88%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.plotarea:focus-within {
+  outline: 1px solid var(--accent);
+}
+.readout[hidden] {
+  display: none;
+}
+.readout {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--wash);
+  font-size: 13px;
+  padding: 9px;
+}
+.dna {
+  width: 100%;
+  max-width: 420px;
+}
+.roundup p,
+.statline {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.roundup b {
+  color: var(--fg);
+}
+.mapplot {
+  position: relative;
+  aspect-ratio: 1.25;
+  background: var(--wash);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.mapplot i {
+  position: absolute;
+  height: 100%;
+  border-left: 1px dashed var(--muted);
+}
+.mapplot i + i {
+  width: 100%;
+  height: 0;
+  border-top: 1px dashed var(--muted);
+}
+.mapplot button {
+  position: absolute;
+  transform: translate(-50%, 50%);
+  width: var(--dot);
+  height: var(--dot);
+  min-height: 0;
+  padding: 0;
+  font-size: 11px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+}
+.mapplot button:is(:focus, :hover) {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+}
+.mapplot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chem {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(3, 1fr);
+  font-size: 14px;
+  gap: 4px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 0;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.chem small {
+  display: block;
+  letter-spacing: 0;
+  font-size: 10px;
+}
+.chem span {
+  background: linear-gradient(
+      to right,
+      var(--accent) var(--fill),
+      var(--line) var(--fill)
+    )
+    left bottom/100% 3px no-repeat;
+  padding-bottom: 7px;
+}
+.matrix {
+  display: grid;
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  align-items: center;
+  gap: 2px;
+  margin-top: 14px;
+  text-align: center;
+}
+.matrix b {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  text-align: left;
+  padding: 12px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.matrix button {
+  touch-action: pan-x pan-y;
+  font-size: 12px;
+  padding: 0;
+  background: color-mix(in srgb, var(--accent) var(--heat), var(--wash));
+}
+.book summary {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.book summary span {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.poster {
+  margin: 16px 0;
+  padding: 20px;
+  background: #101011;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.poster div {
+  border-top: 1px solid #444;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.poster small {
+  color: #bbb;
+}
+.poster > small {
+  color: #a8bfff;
+}
+.poster strong {
+  display: block;
+  font: 650 21px var(--mono);
+}
+.poster ~ button {
+  margin-top: 14px;
+}
+.statline {
+  font-size: 14px;
+}
+.roundup .plain {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plot svg,
+  .dna,
+  .mapplot {
+    animation: appear 0.24s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.4;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
